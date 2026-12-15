@@ -257,12 +257,15 @@ def matter_items():
             return items
         cur = d.get("next_cursor")
 
+def tnorm(t):
+    return re.sub(r"\s+", " ", (t or "").replace("\u2014", "-").replace("\u2013", "-")).strip()
+
 def norm(u):
     return (u or "").split("?")[0].rstrip("/")
 
 def save_to_matter(d, url, existing):
     want = title_for(d)
-    hit = [i for i in existing if norm(i.get("url")) == norm(url) or (i.get("title") or "") == want]
+    hit = [i for i in existing if norm(i.get("url")) == norm(url) or tnorm(i.get("title")) == tnorm(want)]
     if hit:
         log(f"  already in Matter: {hit[0].get('id')} status={hit[0].get('status')}")
         return hit[0], "skipped"
@@ -294,7 +297,7 @@ def do_date(d, mp, existing, render_only=False):
     if render_only:
         return True
     it, how = save_to_matter(d, url, existing)
-    ok_title = (it.get("title") or "") == title_for(d)
+    ok_title = tnorm(it.get("title")) == tnorm(title_for(d))
     log(f"  matter: {how} id={it.get('id')} status={it.get('status')} processing={it.get('processing_status')} title={it.get('title')!r} title_ok={ok_title}")
     return it.get("status") in ("queue", "archive", "inbox", None) and how
 
@@ -319,7 +322,7 @@ def main():
             log(f"{d}: FAILED {e}"); fails.append(d)
     if not render_only:
         final = matter_items()
-        briefs = [i for i in final if (i.get("title") or "").startswith("Morning Brief — ")]
+        briefs = [i for i in final if tnorm(i.get("title")).startswith("Morning Brief - ")]
         q = [i for i in briefs if i.get("status") == "queue"]
         log(f"Matter library: {len(final)} items; Morning Brief items: {len(briefs)} ({len(q)} in queue)")
     if fails:
